@@ -547,6 +547,62 @@ app.get('/api/admin/transactions', requireAdmin, async (req, res) => {
   }
 });
 
+// ==================== ADMIN TRANSACTIONS CRUD ====================
+app.post('/api/admin/transactions', requireAdmin, async (req, res) => {
+  const { userEmail, name, dateTime, type, status, amount, category } = req.body;
+  if (!userEmail || !name || !dateTime || !type || !amount) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+  if (!['debit', 'credit'].includes(type)) return res.status(400).json({ error: 'Invalid type' });
+  if (!['successful', 'pending', 'failed'].includes(status || 'successful')) return res.status(400).json({ error: 'Invalid status' });
+  const amt = parseFloat(amount);
+  if (isNaN(amt) || amt <= 0) return res.status(400).json({ error: 'Invalid amount' });
+  const { data, error } = await supabase.from('transactions').insert({
+    useremail: userEmail,
+    name,
+    datetime: dateTime,
+    type,
+    status: status || 'successful',
+    amount: amt,
+    category: category || 'General',
+    externaldetails: null
+  });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ success: true, transaction: (data || [])[0] });
+});
+
+app.put('/api/admin/transactions/:id', requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { name, dateTime, type, status, amount, category } = req.body;
+  const updates = {};
+  if (name !== undefined) updates.name = name;
+  if (dateTime !== undefined) updates.datetime = dateTime;
+  if (type !== undefined) {
+    if (!['debit', 'credit'].includes(type)) return res.status(400).json({ error: 'Invalid type' });
+    updates.type = type;
+  }
+  if (status !== undefined) {
+    if (!['successful', 'pending', 'failed'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
+    updates.status = status;
+  }
+  if (amount !== undefined) {
+    const amt = parseFloat(amount);
+    if (isNaN(amt) || amt <= 0) return res.status(400).json({ error: 'Invalid amount' });
+    updates.amount = amt;
+  }
+  if (category !== undefined) updates.category = category;
+  const { data, error } = await supabase.from('transactions').update(updates).eq('id', id).select();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ success: true, transaction: (data || [])[0] });
+});
+
+app.delete('/api/admin/transactions/:id', requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { error } = await supabase.from('transactions').delete().eq('id', id);
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ success: true });
+});
+
 // Fallback
 app.get('/*', (req, res) => { res.sendFile(path.join(__dirname, 'public', 'index.html')); });
 
