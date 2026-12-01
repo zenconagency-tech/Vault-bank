@@ -805,7 +805,7 @@
     async function editTransaction(id) {
       if (!(await ensureAdmin())) return;
       const all = await api('/api/admin/transactions');
-      const tx = all.find(t => t.id === id);
+      const tx = all.find(t => String(t.id) === String(id));
       if (!tx) return;
       const bodyHTML = `
         <div class="space-y-3">
