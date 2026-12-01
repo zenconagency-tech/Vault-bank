@@ -174,14 +174,23 @@
           }
         };
       }
+      const modalContent = document.querySelector('.modal-content');
+      if (modalContent) {
+        const firstFocusable = modalContent.querySelector('button, input, [tabindex]');
+        if (firstFocusable) firstFocusable.focus();
+      }
       activeModal = document.getElementById('activeModal');
       document.body.style.overflow = 'hidden';
     }
     
     function closeModal() {
+      const previouslyFocused = document.activeElement;
       document.getElementById('modalContainer').innerHTML = '';
       activeModal = null;
       document.body.style.overflow = '';
+      if (previouslyFocused && previouslyFocused.tagName) {
+        previouslyFocused.focus();
+      }
     }
 
     // PIN prompt
